@@ -12,9 +12,20 @@
         font:600 20px/1.4 system-ui, sans-serif; text-align:center; align-items:center; justify-content:center; padding:24px; }
       #rotate-hint b { color:#f5c04a; font-size:56px; display:block; margin-bottom:12px; }
       @media (orientation: portrait) { #rotate-hint.on { display:flex; } }
+      /* phones: one tap to go fullscreen (browsers only allow it after a tap) */
+      #fs-tap { display:none; position:fixed; inset:0; z-index:90; background:rgba(11,15,28,.82); color:#fbf6e9;
+        font:600 22px/1.4 system-ui, sans-serif; text-align:center; align-items:center; justify-content:center; padding:24px; }
+      #fs-tap.on { display:flex; }
+      #fs-tap b { display:inline-block; background:#f5c04a; color:#0b0f1c; padding:14px 28px; border-radius:10px; margin-bottom:14px; font-size:24px; }
+      #fs-tap small { display:block; color:#aeb8da; font-weight:500; font-size:15px; margin-top:10px; }
     </style>
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.webmanifest">
   </head>
   <body>
+    <div id="fs-tap"><div><b>Tap to play full screen</b><small id="fs-ios"></small></div></div>
     <div id="rotate-hint"><div><b>&#x21bb;</b>Turn your phone sideways to play</div></div>
     <div id="unity-container" class="unity-desktop">
       <canvas id="unity-canvas" width=1280 height=720 tabindex="-1"></canvas>
@@ -61,12 +72,12 @@
       }
 
       var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/WebBuild.loader.js?b=20261210a";
+      var loaderUrl = buildUrl + "/WebBuild.loader.js?b=20261210b";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/WebBuild.data.unityweb?ai=backend-v1&b=20261210a",
-        frameworkUrl: buildUrl + "/WebBuild.framework.js.unityweb?b=20261210a",
-        codeUrl: buildUrl + "/WebBuild.wasm.unityweb?b=20261210a",
+        dataUrl: buildUrl + "/WebBuild.data.unityweb?ai=backend-v1&b=20261210b",
+        frameworkUrl: buildUrl + "/WebBuild.framework.js.unityweb?b=20261210b",
+        codeUrl: buildUrl + "/WebBuild.wasm.unityweb?b=20261210b",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "DefaultCompany",
         productName: "NYPCloudGame",
@@ -108,7 +119,22 @@
 
         // To lower canvas resolution on mobile devices to gain some
         // performance, uncomment the following line:
-        config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);   // smoother on phones
+        // fixed 1280x720 game resolution on phones, scaled to fit the screen (black bars, no stretching)
+        config.matchWebGLToCanvasSize = false;
+        canvas.width = 1280; canvas.height = 720;
+        function fitCanvas() {
+          var w = window.innerWidth, h = window.innerHeight, s = Math.min(w / 1280, h / 720);
+          canvas.style.width = Math.floor(1280 * s) + "px";
+          canvas.style.height = Math.floor(720 * s) + "px";
+          canvas.style.position = "absolute";
+          canvas.style.left = Math.floor((w - 1280 * s) / 2) + "px";
+          canvas.style.top = Math.floor((h - 720 * s) / 2) + "px";
+        }
+        fitCanvas();
+        window.addEventListener("resize", fitCanvas);
+        window.addEventListener("orientationchange", function () { setTimeout(fitCanvas, 300); });
+        document.addEventListener("fullscreenchange", function () { setTimeout(fitCanvas, 100); });
+        document.body.style.background = "#000";
         document.getElementById("rotate-hint").classList.add("on");
 
 
@@ -127,6 +153,7 @@
           document.querySelector("#unity-progress-bar-full").style.width = 100 * progress + "%";
               }).then((unityInstance) => {
                 document.querySelector("#unity-loading-bar").style.display = "none";
+                setupPhoneFullscreen();
                 document.querySelector("#unity-fullscreen-button").onclick = () => {
                   unityInstance.SetFullscreen(1);
                 };
@@ -137,6 +164,32 @@
             };
 
       document.body.appendChild(script);
+
+      // Phones: ask for one tap, then go fullscreen + lock to landscape where the browser allows it.
+      // Android Chrome/Samsung: real fullscreen. iPhone Safari has no fullscreen for pages, so it suggests
+      // Add to Home Screen instead (opens without the browser bars, see manifest.webmanifest).
+      function setupPhoneFullscreen() {
+        var mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+        var standalone = window.matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches || navigator.standalone;
+        if (!mobile || standalone) return;
+        var el = document.documentElement, tap = document.getElementById("fs-tap");
+        var canFs = !!(el.requestFullscreen || el.webkitRequestFullscreen);
+        if (!canFs) {
+          document.getElementById("fs-ios").textContent = "On iPhone: tap Share, then 'Add to Home Screen' to play without the browser bars.";
+          tap.querySelector("b").textContent = "Tap to play";
+        }
+        tap.classList.add("on");
+        tap.addEventListener("click", function () {
+          tap.classList.remove("on");
+          if (!canFs) return;
+          var p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: "hide" }) : el.webkitRequestFullscreen();
+          Promise.resolve(p).then(function () {
+            if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {});
+          }).catch(function () {});
+        });
+        // left fullscreen (back gesture): offer it again
+        document.addEventListener("fullscreenchange", function () { if (!document.fullscreenElement) tap.classList.add("on"); });
+      }
 
     </script>
   </body>

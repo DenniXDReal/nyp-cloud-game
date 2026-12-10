@@ -1,0 +1,11 @@
+{
+  "name": "NYP Open House - Cloud Game",
+  "short_name": "NYP Cloud Game",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#141b2e",
+  "theme_color": "#141b2e",
+  "icons": [{ "src": "TemplateData/favicon.ico", "sizes": "48x48", "type": "image/x-icon" }]
+}
