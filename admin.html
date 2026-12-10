@@ -67,6 +67,8 @@
     <div class="stat"><b id="sNewToday">-</b><span>signed up today</span></div>
     <div class="stat"><b id="sLoginToday">-</b><span>logged in today</span></div>
     <div class="stat"><b id="sFinished">-</b><span>finished (3 required quests)</span></div>
+    <div class="stat"><b id="sBonus">-</b><span>did the bonus Harness Game</span></div>
+    <div class="stat"><b id="sAll">-</b><span>finished everything (3 + bonus)</span></div>
     <div class="stat"><b id="sNeverLogin">-</b><span>no login recorded</span></div>
   </div>
   <div class="bar">
@@ -80,7 +82,7 @@
     <thead><tr>
       <th data-k="name">Name</th><th data-k="email">Email</th><th data-k="createdAt">Signed up</th>
       <th data-k="lastLogin" class="sorted">Last login</th><th data-k="loginCount">Logins</th>
-      <th data-k="doneCount">Quests</th><th data-k="updatedAt">Last progress</th>
+      <th data-k="doneCount">Quests</th><th data-k="bonus">Harness bonus</th><th data-k="updatedAt">Last progress</th>
     </tr></thead>
     <tbody id="rows"></tbody>
   </table>
@@ -162,6 +164,8 @@
     $('sNewToday').textContent = rows.filter(r => isToday(r.createdAt)).length;
     $('sLoginToday').textContent = rows.filter(r => isToday(r.lastLogin)).length;
     $('sFinished').textContent = rows.filter(r => r.doneCount >= MAIN_QUESTS).length;
+    $('sBonus').textContent = rows.filter(r => r.bonus).length;
+    $('sAll').textContent = rows.filter(r => r.bonus && r.doneCount >= MAIN_QUESTS).length;
     $('sNeverLogin').textContent = rows.filter(r => !r.lastLogin).length;
     const q = $('q').value.trim().toLowerCase(), today = $('todayOnly').checked;
     let list = rows.filter(r => (!q || r.name.toLowerCase().includes(q) || r.email.includes(q))
@@ -176,16 +180,17 @@
       <td>${esc(r.name)}</td><td>${esc(r.email)}</td><td class="num">${fmt(r.createdAt)}</td>
       <td class="num">${r.lastLogin ? fmt(r.lastLogin) : '<span class="never">none</span>'}</td>
       <td class="num">${r.loginCount}</td>
-      <td><span class="${r.doneCount >= MAIN_QUESTS ? 'done4' : ''}">${r.doneCount}/${MAIN_QUESTS}</span>${r.bonus ? ' <span class="pill" style="background:#5b4a17">+ bonus</span>' : ''} ${r.done.map(d => `<span class="pill">${esc(d)}</span>`).join('')}</td>
+      <td><span class="${r.doneCount >= MAIN_QUESTS ? 'done4' : ''}">${r.doneCount}/${MAIN_QUESTS}</span>} ${r.done.filter(d => !BONUS.includes(d)).map(d => `<span class="pill">${esc(d)}</span>`).join('')}</td>
+      <td>${r.bonus ? '<span class="done4">Done</span>' : '<span class="never">-</span>'}</td>
       <td class="num">${fmt(r.updatedAt)}</td></tr>`).join('');
     $('count').textContent = `Showing ${list.length} of ${rows.length} accounts.`;
     document.querySelectorAll('th').forEach(th => { th.classList.toggle('sorted', th.dataset.k === sortKey); th.classList.toggle('asc', th.dataset.k === sortKey && sortAsc); });
   }
 
   function csv() {
-    const head = ['name', 'email', 'signed_up', 'last_login', 'logins', 'quests_done', 'quests', 'last_progress'];
+    const head = ['name', 'email', 'signed_up', 'last_login', 'logins', 'quests_done', 'harness_bonus', 'quests', 'last_progress'];
     const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
-    const lines = [head.join(',')].concat(rows.map(r => [r.name, r.email, r.createdAt, r.lastLogin, r.loginCount, r.doneCount, r.done.join('; '), r.updatedAt].map(q).join(',')));
+    const lines = [head.join(',')].concat(rows.map(r => [r.name, r.email, r.createdAt, r.lastLogin, r.loginCount, r.doneCount, r.bonus ? 'yes' : 'no', r.done.join('; '), r.updatedAt].map(q).join(',')));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
     a.download = 'nyp-openhouse-accounts-' + new Date().toISOString().slice(0, 10) + '.csv';
