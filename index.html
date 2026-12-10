@@ -6,8 +6,16 @@
     <title>NYP Open House - Cloud Game</title>
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
     <link rel="stylesheet" href="TemplateData/style.css">
+    <style>
+      /* phones: ask for landscape (the game is 16:9) */
+      #rotate-hint { display:none; position:fixed; inset:0; z-index:100; background:#141b2e; color:#fbf6e9;
+        font:600 20px/1.4 system-ui, sans-serif; text-align:center; align-items:center; justify-content:center; padding:24px; }
+      #rotate-hint b { color:#f5c04a; font-size:56px; display:block; margin-bottom:12px; }
+      @media (orientation: portrait) { #rotate-hint.on { display:flex; } }
+    </style>
   </head>
   <body>
+    <div id="rotate-hint"><div><b>&#x21bb;</b>Turn your phone sideways to play</div></div>
     <div id="unity-container" class="unity-desktop">
       <canvas id="unity-canvas" width=1280 height=720 tabindex="-1"></canvas>
       <div id="unity-loading-bar">
@@ -53,12 +61,12 @@
       }
 
       var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/WebBuild.loader.js?b=20261209a";
+      var loaderUrl = buildUrl + "/WebBuild.loader.js?b=20261210a";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/WebBuild.data.unityweb?ai=backend-v1&b=20261204",
-        frameworkUrl: buildUrl + "/WebBuild.framework.js.unityweb?b=20261209a",
-        codeUrl: buildUrl + "/WebBuild.wasm.unityweb?b=20261209a",
+        dataUrl: buildUrl + "/WebBuild.data.unityweb?ai=backend-v1&b=20261210a",
+        frameworkUrl: buildUrl + "/WebBuild.framework.js.unityweb?b=20261210a",
+        codeUrl: buildUrl + "/WebBuild.wasm.unityweb?b=20261210a",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "DefaultCompany",
         productName: "NYPCloudGame",
@@ -100,7 +108,8 @@
 
         // To lower canvas resolution on mobile devices to gain some
         // performance, uncomment the following line:
-        // config.devicePixelRatio = 1;
+        config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);   // smoother on phones
+        document.getElementById("rotate-hint").classList.add("on");
 
 
       } else {
