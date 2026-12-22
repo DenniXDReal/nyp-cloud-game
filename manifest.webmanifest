@@ -7,5 +7,5 @@
   "orientation": "landscape",
   "background_color": "#141b2e",
   "theme_color": "#141b2e",
-  "icons": [{ "src": "TemplateData/favicon.ico", "sizes": "48x48", "type": "image/x-icon" }]
+  "icons": [{ "src": "TemplateData/favicon.ico", "sizes": "256x256", "type": "image/x-icon" }]
 }

@@ -84,7 +84,7 @@
       var buildUrl = "Build";
       // Every build file gets the SAME version, read fresh from version.txt (never cached), so a cached old
       // page can never mix old and new build files (that caused "memory access out of bounds").
-      var BUILD_VER = "20261219a";
+      var BUILD_VER = "20261222a";
       var loaderUrl = buildUrl + "/WebBuild.loader.js?b=" + BUILD_VER;
       var config = {
         arguments: [],
@@ -120,7 +120,11 @@
       // JS_FileSystem_Sync() behavior, but in future Unity version, this will be
       // expected to change.
 
-      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+      // iPads say they are a Mac: a "Mac" with a touch screen is an iPad (same check as DeviceDetect.jslib)
+      var IS_TOUCH_DEVICE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+        (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+      if (IS_TOUCH_DEVICE) {
         // Mobile device style: fill the whole browser client area with the game canvas:
 
         var meta = document.createElement('meta');
@@ -153,8 +157,14 @@
 
       } else {
         // Desktop style: Render the game canvas in a window that can be maximized to fullscreen:
-        canvas.style.width = "1280px";
-        canvas.style.height = "720px";
+        // 1280x720, or smaller (still 16:9) when the window can't fit it, so small laptops don't lose the edges
+        function fitDesktop() {
+          var s = Math.min(1, window.innerWidth / 1280, (window.innerHeight - 44) / 720);   // 44 = footer bar + gap
+          canvas.style.width = Math.max(320, Math.floor(1280 * s)) + "px";
+          canvas.style.height = Math.max(180, Math.floor(720 * s)) + "px";
+        }
+        fitDesktop();
+        window.addEventListener("resize", fitDesktop);
       }
 
       document.querySelector("#unity-loading-bar").style.display = "block";
@@ -194,7 +204,7 @@
       // Android Chrome/Samsung: real fullscreen. iPhone Safari has no fullscreen for pages, so it suggests
       // Add to Home Screen instead (opens without the browser bars, see manifest.webmanifest).
       function setupPhoneFullscreen() {
-        var mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+        var mobile = IS_TOUCH_DEVICE;
         var standalone = window.matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches || navigator.standalone;
         if (!mobile || standalone) return;
         var el = document.documentElement, tap = document.getElementById("fs-tap");

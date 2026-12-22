@@ -204,7 +204,9 @@
 
   function csv() {
     const head = ['name', 'email', 'phone', 'signed_up', 'last_login', 'logins', 'quests_done', 'harness_bonus', 'quests', 'last_progress'];
-    const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
+    // a name like =HYPERLINK(...) would run as a formula in Excel: a leading ' keeps it as text (phone numbers are safe)
+    const safe = s => /^[=+\-@\t\r]/.test(s) && !/^\+?\d+$/.test(s) ? "'" + s : s;
+    const q = s => '"' + safe(String(s ?? '')).replace(/"/g, '""') + '"';
     const lines = [head.join(',')].concat(rows.map(r => [r.name, r.email, r.phone, r.createdAt, r.lastLogin, r.loginCount, r.doneCount, r.bonus ? 'yes' : 'no', r.done.join('; '), r.updatedAt].map(q).join(',')));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
