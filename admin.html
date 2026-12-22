@@ -66,8 +66,8 @@
     <div class="stat"><b id="sTotal">-</b><span>accounts</span></div>
     <div class="stat"><b id="sNewToday">-</b><span>signed up today</span></div>
     <div class="stat"><b id="sLoginToday">-</b><span>logged in today</span></div>
-    <div class="stat"><b id="sFinished">-</b><span>finished (4 required quests)</span></div>
-    <div class="stat"><b id="sHarness">-</b><span>did the Harness Game</span></div>
+    <div class="stat"><b id="sFinished">-</b><span>finished (3 required quests)</span></div>
+    <div class="stat"><b id="sHarness">-</b><span>did the bonus Harness Game</span></div>
     <div class="stat"><b id="sPhone">-</b><span>gave a phone number</span></div>
     <div class="stat"><b id="sNeverLogin">-</b><span>no login recorded</span></div>
   </div>
@@ -82,7 +82,7 @@
     <thead><tr>
       <th data-k="name">Name</th><th data-k="email">Email</th><th data-k="phone">Phone</th><th data-k="createdAt">Signed up</th>
       <th data-k="lastLogin" class="sorted">Last login</th><th data-k="loginCount">Logins</th>
-      <th data-k="doneCount">Quests</th><th data-k="bonus">Harness Game</th><th data-k="updatedAt">Last progress</th>
+      <th data-k="doneCount">Quests</th><th data-k="bonus">Harness bonus</th><th data-k="updatedAt">Last progress</th>
     </tr></thead>
     <tbody id="rows"></tbody>
   </table>
@@ -95,7 +95,7 @@
   'use strict';
   const PROJECT = 'nyp-openhouse-game';
   const API_KEY = 'AIzaSyAjeENEC3EtL7lVlcvqyO6f67vXYq-CEfM';      // public web key (the same one the game uses)
-  const MAIN_QUESTS = 4;                       // required quests (the Harness Game counts too now)
+  const MAIN_QUESTS = 3;                       // required quests (the Harness Game is a bonus)
   const HARNESS = 'Harness Game';
   const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
   const $ = id => document.getElementById(id);
@@ -147,7 +147,7 @@
         const f = d.fields || {};
         const done = val(f.done) || [];
         out.push({ id: d.name.split('/').pop(), name: val(f.name) || '', email: val(f.email) || '', createdAt: val(f.createdAt), updatedAt: val(f.updatedAt),
-          lastLogin: val(f.lastLogin), loginCount: val(f.loginCount) || 0, done, doneCount: done.length, bonus: done.includes(HARNESS) });
+          lastLogin: val(f.lastLogin), loginCount: val(f.loginCount) || 0, done, doneCount: done.filter(d => d !== HARNESS).length, bonus: done.includes(HARNESS) });
       }
       page = j.nextPageToken || '';
     } while (page);
@@ -195,7 +195,7 @@
       <td>${esc(r.name)}</td><td>${esc(r.email)}</td><td class="num">${r.phone ? esc(r.phone) : '<span class="never">-</span>'}</td><td class="num">${fmt(r.createdAt)}</td>
       <td class="num">${r.lastLogin ? fmt(r.lastLogin) : '<span class="never">none</span>'}</td>
       <td class="num">${r.loginCount}</td>
-      <td><span class="${r.doneCount >= MAIN_QUESTS ? 'done4' : ''}">${r.doneCount}/${MAIN_QUESTS}</span> ${r.done.map(d => `<span class="pill">${esc(d)}</span>`).join('')}</td>
+      <td><span class="${r.doneCount >= MAIN_QUESTS ? 'done4' : ''}">${r.doneCount}/${MAIN_QUESTS}</span> ${r.done.filter(d => d !== HARNESS).map(d => `<span class="pill">${esc(d)}</span>`).join('')}</td>
       <td>${r.bonus ? '<span class="done4">Done</span>' : '<span class="never">-</span>'}</td>
       <td class="num">${fmt(r.updatedAt)}</td></tr>`).join('');
     $('count').textContent = `Showing ${list.length} of ${rows.length} accounts.`;
@@ -203,7 +203,7 @@
   }
 
   function csv() {
-    const head = ['name', 'email', 'phone', 'signed_up', 'last_login', 'logins', 'quests_done', 'harness_game', 'quests', 'last_progress'];
+    const head = ['name', 'email', 'phone', 'signed_up', 'last_login', 'logins', 'quests_done', 'harness_bonus', 'quests', 'last_progress'];
     // a name like =HYPERLINK(...) would run as a formula in Excel: a leading ' keeps it as text (phone numbers are safe)
     const safe = s => /^[=+\-@\t\r]/.test(s) && !/^\+?\d+$/.test(s) ? "'" + s : s;
     const q = s => '"' + safe(String(s ?? '')).replace(/"/g, '""') + '"';
